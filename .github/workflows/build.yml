@@ -57,8 +57,10 @@ jobs:
             11
           cache: gradle
 
-      - name: Test
+      # The same tasks as in the other jobs: they share one dependency cache, and
+      # the first job to finish saves it for all
+      - name: Build
         run: >
-          ./gradlew --no-daemon --stacktrace clean test
+          ./gradlew --no-daemon --stacktrace clean build
           -PtestJavaVersion=25
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64
