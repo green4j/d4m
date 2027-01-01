@@ -201,8 +201,8 @@ class KeyValueBufferTest {
             writeAndApply(kv, "helloworld12345".getBytes());
 
             assertEquals(1, buffer.size());
-            assertEquals(40, buffer.usedSpace()); // h(16) + align8(5) + 10 -> 40
-            assertEquals(128 - 40, buffer.freeSpace());
+            assertEquals(32, buffer.usedSpace()); // align8(h(16) + 5 + 10)
+            assertEquals(128 - 32, buffer.freeSpace());
             assertFalse(buffer.isEmpty());
             assertEquals(0, buffer.oldestIndex());
             assertEquals(0, buffer.newestIndex());
@@ -287,7 +287,7 @@ class KeyValueBufferTest {
             assertEquals(key.length(), consumer.keySize());
             assertEquals(value.length(), consumer.valueSize());
 
-            assertEquals(8, consumer.valueOffset());
+            assertEquals(key.length(), consumer.valueOffset());
             assertKeyAndValue(consumer, key, value);
         }
 
@@ -315,7 +315,7 @@ class KeyValueBufferTest {
 
                 @Override
                 public int valueOffset() {
-                    return 3 + keySize; // contiguous, unaligned
+                    return 3 + keySize + 2; // a gap after the key
                 }
 
                 @Override
@@ -323,9 +323,9 @@ class KeyValueBufferTest {
                 }
             });
 
-            final byte[] actual = new byte[10];
+            final byte[] actual = new byte[12];
             target.getBytes(3, actual, 0, actual.length);
-            assertArrayEquals("helloworld".getBytes(), actual);
+            assertArrayEquals("hello\0\0world".getBytes(), actual);
         }
 
         @Test
@@ -496,7 +496,7 @@ class KeyValueBufferTest {
     class Eviction {
         @Test
         void evictsOldestWhenSpaceNeeded() {
-            // 64-byte entries: h(16) + align8(4) + 40
+            // 64-byte entries: align8(h(16) + 4 + 39)
             putKeyValue(1, "key1", "value_for_the_key_of_the_test_run______1");
             putKeyValue(2, "key2", "value_for_the_key_of_the_test_run______2");
             putKeyValue(3, "key2", "value_for_the_key_of_the_test_run______3");
@@ -573,7 +573,7 @@ class KeyValueBufferTest {
             putKeyValue(2, "123", "123456");
             putKeyValue(3, "123", "123456");
             putKeyValue(4, "12345", "123456789123");
-            putKeyValue(4, "123456789", "1234567891234567"); // h(16) + align8(9) + 16 = 48
+            putKeyValue(4, "123456789", "1234567891234567"); // align8(h(16) + 9 + 16) = 48
             putKeyValue(4, "123456789", "1234567891234567");
 
             assertFalse(buffer.isEmpty());
@@ -908,7 +908,7 @@ class KeyValueBufferTest {
             putKeyValue(0, key(0), val(0));
             putKeyValue(1, key(1), val(1));
             putKeyValue(2, key(2), val(2));
-            putKeyValue(3, "sm_3", ""); // h(16) + align8(4) + 0 = 24 bytes
+            putKeyValue(3, "sm_3", ""); // align8(h(16) + 4 + 0) = 24 bytes
 
             assertEquals(120, buffer.nextIndex());
 
@@ -958,7 +958,7 @@ class KeyValueBufferTest {
         @Test
         void tailPaddingEvictionDuringWrap() {
             // 48-byte entries: H(16) + 8-byte key + 24-byte value
-            // 24-byte entry:  H(16) + 4-byte key padded to 8 + empty value
+            // 24-byte entry:  H(16) + 4-byte key + empty value, padded to 8
             final String ka = "k" + "A".repeat(7);
             final String va = "v" + "A".repeat(23);
             final String kb = "k" + "B".repeat(7);

@@ -123,6 +123,20 @@ class KeyValueSupportTest {
         }
 
         @Test
+        void hashValuesAreTheSameOnEveryPlatform() {
+            final AtomicBuffer buffer = new UnsafeBuffer(new byte[32]);
+            for (int i = 0; i < 32; i++) {
+                buffer.putByte(i, (byte) (i * 37 + 11));
+            }
+
+            assertEquals(914518030, KeyValueSupport.hash(buffer, 0, 1));
+            assertEquals(959031082, KeyValueSupport.hash(buffer, 0, 7));
+            assertEquals(1476503443, KeyValueSupport.hash(buffer, 0, 8));
+            assertEquals(1547840933, KeyValueSupport.hash(buffer, 0, 13));
+            assertEquals(574378259, KeyValueSupport.hash(buffer, 0, 32));
+        }
+
+        @Test
         void lengthIsPartOfTheHash() {
             final AtomicBuffer buffer = new UnsafeBuffer(new byte[16]);
             buffer.putByte(0, (byte) 'a');
@@ -253,6 +267,32 @@ class KeyValueSupportTest {
             final AtomicBuffer b = new UnsafeBuffer(copy);
 
             assertFalse(KeyValueSupport.equals(a, 0, 64, b, 0, 64));
+        }
+
+        @Test
+        void everyByteIsComparedAtAnyAlignment() {
+            final byte[] data = new byte[24];
+            for (int i = 0; i < data.length; i++) {
+                data[i] = (byte) (i * 37 + 11);
+            }
+            final AtomicBuffer a = new UnsafeBuffer(data);
+            for (int offset = 0; offset < 8; offset++) {
+                final AtomicBuffer b = new UnsafeBuffer(new byte[40]);
+                b.putBytes(offset, data, 0, data.length);
+                for (int length = 1; length <= data.length; length++) {
+                    // bytes outside the region differ and must not matter
+                    b.putByte(offset + length, (byte) ~b.getByte(offset + length));
+                    assertTrue(KeyValueSupport.equals(a, 0, length, b, offset, length));
+                    b.putByte(offset + length, (byte) ~b.getByte(offset + length));
+
+                    for (int i = 0; i < length; i++) {
+                        b.putByte(offset + i, (byte) ~data[i]);
+                        assertFalse(KeyValueSupport.equals(a, 0, length, b, offset, length),
+                                "Byte " + i + " of " + length + " was not compared at offset " + offset);
+                        b.putByte(offset + i, data[i]);
+                    }
+                }
+            }
         }
 
         @Test

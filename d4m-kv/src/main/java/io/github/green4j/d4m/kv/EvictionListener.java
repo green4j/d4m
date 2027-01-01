@@ -47,7 +47,8 @@ public interface EvictionListener {
      * @param keyValue    the buffer containing both key and value data
      * @param keyOffset   the offset of the key within the buffer
      * @param keySize     the size of the key in bytes
-     * @param valueOffset the offset of the value within the buffer
+     * @param valueOffset the offset of the value within the buffer, not aligned: plain
+     *                    multi-byte reads work at any offset, atomic access does not
      * @param valueSize   the size of the value in bytes
      */
     void onEviction(Object notifier,

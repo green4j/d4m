@@ -26,11 +26,9 @@ package io.github.green4j.d4m.kv;
 import io.github.green4j.d4m.common.AtomicBuffer;
 import io.github.green4j.d4m.common.UnsafeBuffer;
 
-import static io.github.green4j.d4m.common.BitSupport.alignToLong;
-
 /**
  * A {@link KeyValueConsuming.KeyValueConsumer} that stores received key-value data
- * into a growable byte array. The key starts at 0 and the value at {@link #valueOffset()}.
+ * into a growable byte array. The key starts at 0 and the value directly follows it.
  */
 public class ByteArrayKeyValueConsumer implements
         KeyValueConsuming.KeyValueConsumer<KeyValueConsuming.KeyValue> {
@@ -40,7 +38,6 @@ public class ByteArrayKeyValueConsumer implements
     private int slotIndex;
     private int keySize;
     private int valueSize;
-    private int valueOffset;
 
     private byte[] array;
     private AtomicBuffer buffer;
@@ -74,12 +71,12 @@ public class ByteArrayKeyValueConsumer implements
 
     /**
      * Returns the offset of the most recently received value in {@link #array()}.
-     * The value starts 8-byte aligned relative to the start of the array.
+     * The value directly follows the key.
      *
      * @return the value offset
      */
     public int valueOffset() {
-        return valueOffset;
+        return keySize;
     }
 
     /**
@@ -103,9 +100,8 @@ public class ByteArrayKeyValueConsumer implements
         this.slotIndex = slotIndex;
         this.keySize = keySize;
         this.valueSize = valueSize;
-        this.valueOffset = alignToLong(keySize);
 
-        final int dataSize = valueOffset + valueSize;
+        final int dataSize = keySize + valueSize;
 
         if (array == null || array.length < dataSize) {
             array = new byte[Math.max(
@@ -138,7 +134,7 @@ public class ByteArrayKeyValueConsumer implements
 
         @Override
         public int valueOffset() {
-            return valueOffset;
+            return keySize;
         }
 
         @Override
