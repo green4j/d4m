@@ -21,11 +21,13 @@ d4m provides low-latency data structures designed for workloads where data volum
 
 All collections keep binary data in buffers accessed through `AtomicBuffer` and start every stored item 8-byte aligned; inside, the item is packed:
 
-| Collection     | Starts 8-byte aligned | Padding                                                          |
-|----------------|-----------------------|------------------------------------------------------------------|
-| `d4m-sequence` | entry payload         | after the payload, up to the next entry                          |
-| `d4m-kv`       | entry and its key     | after the value, up to the next entry; the value follows the key |
-| `d4m-queue`    | message payload       | after the payload, up to the next frame                          |
+```
+d4m-sequence:  | header 24 B | payload ...         | padding to 8 |
+d4m-queue:     | header 16 B | payload ...         | padding to 8 |
+d4m-kv:        | header 16 B | key ... | value ... | padding to 8 |
+               ^             ^
+               8-byte aligned
+```
 
 This lets an application encode and decode its data in place with direct primitive access: `getLong`/`putLong` and the like at fixed offsets of its own schema, or a flyweight codec (e.g. SBE over an Agrona buffer wrapping the same memory: the native address `AtomicBuffer.addressOffset() + offset` for a direct buffer, the backing array of `AtomicBuffer.byteBuffer()` at its array offset plus `offset` for a heap one), without copying. Since an item starts aligned, a field is aligned exactly when its offset within the item is. Plain multi-byte access works at any offset and costs more only when it crosses a cache line or a page, which an aligned field never does; volatile, ordered and CAS access requires an aligned field. All multi-byte accessors use native byte order.
 
