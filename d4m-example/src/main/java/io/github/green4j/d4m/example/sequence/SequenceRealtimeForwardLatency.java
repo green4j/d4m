@@ -47,9 +47,8 @@ import static io.github.green4j.d4m.example.sequence.SequenceExampleSupport.prin
  * Writer appends with {@link System#nanoTime()} as order; reader tails forward and
  * records reader-writer latency in an {@link Histogram}.
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 public final class SequenceRealtimeForwardLatency {
     private static final int CURSOR_BATCH = 1024;

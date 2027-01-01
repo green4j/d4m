@@ -66,7 +66,6 @@ import java.util.concurrent.TimeUnit;
 @Measurement(iterations = 5, time = 10)
 @Fork(value = 1, jvmArgs = {
         "--add-opens", "java.base/jdk.internal.misc=ALL-UNNAMED",
-        "--add-opens", "java.base/java.nio=ALL-UNNAMED",
         "-Xmx1g", "-Xms1g", "-XX:MaxDirectMemorySize=1g"
 })
 @Threads(1)

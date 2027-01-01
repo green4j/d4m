@@ -25,8 +25,6 @@ package io.github.green4j.d4m.common;
 
 import jdk.internal.misc.Unsafe;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.Objects;
@@ -53,24 +51,24 @@ import java.util.Objects;
  * {@code buffer.bounds.check=true} (off by default for production
  * throughput).
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 @SuppressWarnings("deprecation")
 public final class UnsafeBuffer implements AtomicBuffer {
     private static final Unsafe UNSAFE;
     private static final long BYTE_ARRAY_BASE;
-    private static final VarHandle BUFFER_ADDRESS;
+    private static final long BUFFER_ADDRESS_OFFSET;
     private static final boolean BOUNDS_CHECK;
 
     static {
         try {
             UNSAFE = Unsafe.getUnsafe();
-            BYTE_ARRAY_BASE = UNSAFE.arrayBaseOffset(byte[].class);
-            BUFFER_ADDRESS = MethodHandles
-                    .privateLookupIn(Buffer.class, MethodHandles.lookup())
-                    .findVarHandle(Buffer.class, "address", long.class);
+            // Returns int before JDK 25 and long since, so a direct call would link only on
+            // the JDKs that share the return type with the one the class was compiled on.
+            BYTE_ARRAY_BASE = ((Number) Unsafe.class.getMethod("arrayBaseOffset", Class.class)
+                    .invoke(UNSAFE, byte[].class)).longValue();
+            BUFFER_ADDRESS_OFFSET = UNSAFE.objectFieldOffset(Buffer.class, "address");
             BOUNDS_CHECK = "true".equals(
                     System.getProperty("buffer.bounds.check"));
         } catch (final ReflectiveOperationException e) {
@@ -451,32 +449,21 @@ public final class UnsafeBuffer implements AtomicBuffer {
 
     private void boundsCheck(final int index,
                              final int accessSize) {
-        if (!BOUNDS_CHECK) {
-            return;
-        }
-        if (index < 0 || accessSize < 0 || index + accessSize > capacity) {
-            throw new IndexOutOfBoundsException(
-                    "index=" + index + " size=" + accessSize
-                            + " capacity=" + capacity);
+        if (BOUNDS_CHECK) {
+            Objects.checkFromIndexSize(index, accessSize, capacity);
         }
     }
 
     private static void arrayBoundsCheck(final int arraySize,
                                          final int offset,
                                          final int size) {
-        if (!BOUNDS_CHECK) {
-            return;
+        if (BOUNDS_CHECK) {
+            Objects.checkFromIndexSize(offset, size, arraySize);
         }
-        if (offset < 0 || size < 0 || offset + size > arraySize) {
-            throw new IndexOutOfBoundsException(
-                    "offset=" + offset + " size=" + size
-                            + " arrayLength=" + arraySize);
-        }
-
     }
 
     private static long directAddress(final ByteBuffer buffer) {
-        return (long) BUFFER_ADDRESS.get(buffer);
+        return UNSAFE.getLong(buffer, BUFFER_ADDRESS_OFFSET);
     }
 
     @Override

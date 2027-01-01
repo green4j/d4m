@@ -123,8 +123,8 @@ public class KeyValueBuffer implements
 
     /**
      * Creates a buffer backed by the given {@link AtomicBuffer} with an optional listener.
-     * Entries, keys and values are 8-byte aligned relative to the start of the buffer, and
-     * in memory when the buffer starts 8-byte aligned.
+     * Entries are 8-byte aligned relative to the start of the buffer, and in memory when
+     * the buffer starts 8-byte aligned. The value directly follows the key.
      *
      * @param buffer   the backing buffer whose capacity must be a power of two and greater than the header size
      * @param listener optional listener for insert/update/eviction events, or {@code null}
@@ -155,17 +155,6 @@ public class KeyValueBuffer implements
      */
     public int keyOffset(final int index) {
         return index + HEADER_SIZE;
-    }
-
-    // The value follows the key padded to 8 bytes, so both start 8-byte aligned.
-    static int valueOffset(final int keyOffset,
-                           final int keySize) {
-        return keyOffset + alignToLong(keySize);
-    }
-
-    static int dataSize(final int keySize,
-                        final int valueSize) {
-        return alignToLong(keySize) + valueSize;
     }
 
     /**
@@ -284,7 +273,7 @@ public class KeyValueBuffer implements
                                                          final int valueSize) {
         keyValueWriter.checkNotInUse();
 
-        final int totalRequiredAligned = alignToLong(HEADER_SIZE + dataSize(keySize, valueSize));
+        final int totalRequiredAligned = alignToLong(HEADER_SIZE + keySize + valueSize);
 
         if (totalRequiredAligned > capacity) {
             return null; // data total is too large for the buffer
@@ -422,7 +411,7 @@ public class KeyValueBuffer implements
 
         final int keyStart = index + HEADER_SIZE;
         content.buffer().putBytes(content.offset(), buffer, keyStart, keySize);
-        content.buffer().putBytes(kv.valueOffset(), buffer, valueOffset(keyStart, keySize), valueSize);
+        content.buffer().putBytes(kv.valueOffset(), buffer, keyStart + keySize, valueSize);
         kv.apply();
     }
 
@@ -458,7 +447,7 @@ public class KeyValueBuffer implements
             return;
         }
 
-        content.buffer().putBytes(content.offset(), buffer, valueOffset(index + HEADER_SIZE, keySize), valueSize);
+        content.buffer().putBytes(content.offset(), buffer, index + HEADER_SIZE + keySize, valueSize);
         v.apply();
     }
 
@@ -544,7 +533,7 @@ public class KeyValueBuffer implements
             spaceToFree = usedSpace;
             newOldestIndex = -1;
         } else {
-            spaceToFree = alignToLong(HEADER_SIZE + dataSize(keySize, valueSize));
+            spaceToFree = alignToLong(HEADER_SIZE + keySize + valueSize);
             newOldestIndex = nextEntryIndex;
         }
 
@@ -667,7 +656,7 @@ public class KeyValueBuffer implements
                            final int valueSize) {
             super.start(
                     nextIndex + HEADER_SIZE,
-                    dataSize(keySize, valueSize),
+                    keySize + valueSize,
                     slotIndex,
                     keySize,
                     valueSize
@@ -683,7 +672,7 @@ public class KeyValueBuffer implements
 
         @Override
         public int valueOffset() {
-            return KeyValueBuffer.valueOffset(offset, keySize);
+            return offset + keySize;
         }
 
         @Override
@@ -735,7 +724,7 @@ public class KeyValueBuffer implements
             final int valueSize = unpackValueSize(secondLong);
 
             super.start(
-                    valueOffset(index + HEADER_SIZE, keySize),
+                    index + HEADER_SIZE + keySize,
                     valueSize,
                     slotIndex,
                     keySize,

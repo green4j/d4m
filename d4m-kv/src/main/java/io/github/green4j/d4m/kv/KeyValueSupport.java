@@ -24,12 +24,15 @@
 package io.github.green4j.d4m.kv;
 
 import io.github.green4j.d4m.common.AtomicBuffer;
-import io.github.green4j.d4m.common.BitSupport;
+
+import java.nio.ByteOrder;
 
 /**
  * Utility methods for hashing and equality comparison of buffer-backed key-value data.
  */
 public abstract class KeyValueSupport {
+
+    private static final boolean IS_BIG_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN;
 
     private static final long HASH_SEED = 0x9E3779B97F4A7C15L;
     private static final long HASH_MULTIPLIER = 0xC2B2AE3D27D4EB4FL;
@@ -75,11 +78,12 @@ public abstract class KeyValueSupport {
         final int end = offset + size;
 
         while (end - index >= Long.BYTES) {
-            hash = mix(hash, readLongLittleEndian(data, index, Long.BYTES));
+            final long word = data.getLong(index);
+            hash = mix(hash, IS_BIG_ENDIAN ? Long.reverseBytes(word) : word);
             index += Long.BYTES;
         }
         if (index < end) {
-            hash = mix(hash, readLongLittleEndian(data, index, end - index));
+            hash = mix(hash, readTailLittleEndian(data, index, end - index));
         }
 
         hash ^= hash >>> 33;
@@ -97,8 +101,8 @@ public abstract class KeyValueSupport {
         return Long.rotateLeft(hash ^ (word * HASH_MULTIPLIER), 31) * HASH_SEED;
     }
 
-    // Assembled from bytes, so it is the same for any alignment and byte order.
-    private static long readLongLittleEndian(final AtomicBuffer data,
+    // The last 1 to 7 bytes, assembled one by one so as not to read past the region.
+    private static long readTailLittleEndian(final AtomicBuffer data,
                                              final int index,
                                              final int length) {
         long word = 0;
@@ -110,7 +114,7 @@ public abstract class KeyValueSupport {
 
     /**
      * Compares two regions of {@link AtomicBuffer}s for byte-level equality,
-     * using widened reads (long then int) when alignment allows.
+     * using widened reads (long, then int) at any alignment.
      *
      * @param array1  the first buffer
      * @param offset1 the offset in the first buffer
@@ -138,37 +142,24 @@ public abstract class KeyValueSupport {
         int index2 = offset2;
         int remaining = size1;
 
-        // 8-byte aligned comparison
-        if (BitSupport.isAlignedToLong(index1) && BitSupport.isAlignedToLong(index2)
-                && remaining >= BitSupport.SIZE_OF_LONG) {
-            while (remaining >= BitSupport.SIZE_OF_LONG) {
-                final long val1 = array1.getLong(index1);
-                final long val2 = array2.getLong(index2);
-                if (val1 != val2) {
-                    return false;
-                }
-                index1 += BitSupport.SIZE_OF_LONG;
-                index2 += BitSupport.SIZE_OF_LONG;
-                remaining -= BitSupport.SIZE_OF_LONG;
+        while (remaining >= Long.BYTES) {
+            if (array1.getLong(index1) != array2.getLong(index2)) {
+                return false;
             }
+            index1 += Long.BYTES;
+            index2 += Long.BYTES;
+            remaining -= Long.BYTES;
         }
 
-        // 4-byte aligned comparison for remaining data
-        if (BitSupport.isAlignedToInt(index1) && BitSupport.isAlignedToInt(index2)
-                && remaining >= BitSupport.SIZE_OF_INT) {
-            while (remaining >= BitSupport.SIZE_OF_INT) {
-                final int val1 = array1.getInt(index1);
-                final int val2 = array2.getInt(index2);
-                if (val1 != val2) {
-                    return false;
-                }
-                index1 += BitSupport.SIZE_OF_INT;
-                index2 += BitSupport.SIZE_OF_INT;
-                remaining -= BitSupport.SIZE_OF_INT;
+        if (remaining >= Integer.BYTES) {
+            if (array1.getInt(index1) != array2.getInt(index2)) {
+                return false;
             }
+            index1 += Integer.BYTES;
+            index2 += Integer.BYTES;
+            remaining -= Integer.BYTES;
         }
 
-        // Compare remaining bytes
         while (remaining > 0) {
             final byte val1 = array1.getByte(index1);
             final byte val2 = array2.getByte(index2);

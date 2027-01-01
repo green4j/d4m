@@ -111,7 +111,7 @@ public class Tier {
                                     buffer.buffer(),
                                     keyOffset,
                                     keySize,
-                                    KeyValueBuffer.valueOffset(keyOffset, keySize),
+                                    keyOffset + keySize,
                                     valueSize
                             );
                         }

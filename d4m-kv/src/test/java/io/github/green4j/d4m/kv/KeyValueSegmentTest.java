@@ -293,19 +293,18 @@ class KeyValueSegmentTest {
     }
 
     @Nested
-    class Alignment {
+    class EntryLayout {
         private String valueOf(final String key) {
             return "v" + key + "x".repeat(key.length() % 7);
         }
 
         @Test
-        void keysAndValuesAreAlignedAcrossTiersAndUpdates() {
+        void entriesAreAlignedAndPackedAcrossTiersAndUpdates() {
             final List<String> evicted = new ArrayList<>();
             final EvictionListener listener =
                     (notifier, hash, keyValue, keyOffset, keySize, valueOffset, valueSize) -> {
                         assertEquals(0, (keyValue.addressOffset() + keyOffset) & 7, "The key is not 8-byte aligned");
-                        assertEquals(0, (keyValue.addressOffset() + valueOffset) & 7,
-                                "The value is not 8-byte aligned");
+                        assertEquals(keyOffset + keySize, valueOffset, "The value does not follow the key");
                         final byte[] key = new byte[keySize];
                         keyValue.getBytes(keyOffset, key, 0, keySize);
                         final byte[] value = new byte[valueSize];

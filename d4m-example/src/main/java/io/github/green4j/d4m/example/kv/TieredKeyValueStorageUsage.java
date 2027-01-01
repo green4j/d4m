@@ -35,9 +35,8 @@ import static io.github.green4j.d4m.example.ExampleSupport.PERFORMANCE_RESULT_TI
  * Demonstrates basic usage of {@link KeyValueStorage}: bulk put/get
  * operations, performance measurement, and storage statistics reporting.
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 public class TieredKeyValueStorageUsage {
     // Sizes are overridable so the example can run small (e.g. for the
