@@ -38,3 +38,27 @@ jobs:
 
       - name: Build
         run: ./gradlew --no-daemon --stacktrace clean build
+
+  release-compatibility:
+    name: Built on JDK 11, tested on JDK 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The last version listed is the default one, which runs Gradle and compiles
+      - name: Set up JDK 25 and JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            11
+          cache: gradle
+
+      - name: Test
+        run: >
+          ./gradlew --no-daemon --stacktrace clean test
+          -PtestJavaVersion=25
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64

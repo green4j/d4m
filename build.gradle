@@ -218,8 +218,14 @@ configure([commonProject,
     test {
         useJUnitPlatform()
 
-        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED',
-                '--add-opens', 'java.base/java.nio=ALL-UNNAMED'
+        // Runs the tests on another JDK than the one that compiles the code
+        if (project.hasProperty('testJavaVersion')) {
+            javaLauncher = javaToolchains.launcherFor {
+                languageVersion = JavaLanguageVersion.of(project.property('testJavaVersion') as int)
+            }
+        }
+
+        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED'
 
         testLogging {
             events 'skipped', 'failed'
@@ -499,8 +505,7 @@ configure(benchmarkJmhProject) {
     tasks.register('jmh', JavaExec) {
         classpath = sourceSets.main.runtimeClasspath
         mainClass = 'org.openjdk.jmh.Main'
-        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED',
-                '--add-opens', 'java.base/java.nio=ALL-UNNAMED'
+        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED'
         def jmhArgsProp = project.findProperty('jmhArgs')
         if (jmhArgsProp) {
             args jmhArgsProp.split(' ').toList()
@@ -529,8 +534,7 @@ configure(exampleProject) {
         description = 'Runs a d4m-example main class specified via -Pmain'
         classpath = sourceSets.main.runtimeClasspath
         mainClass = providers.gradleProperty('main').orElse('')
-        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED',
-                '--add-opens', 'java.base/java.nio=ALL-UNNAMED'
+        jvmArgs '--add-opens', 'java.base/jdk.internal.misc=ALL-UNNAMED'
         System.getProperties().stringPropertyNames().findAll { it.startsWith('d4m.') }.each {
             systemProperty it, System.getProperty(it)
         }

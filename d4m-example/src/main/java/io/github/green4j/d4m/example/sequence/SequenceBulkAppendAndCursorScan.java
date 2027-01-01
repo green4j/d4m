@@ -46,9 +46,8 @@ import static io.github.green4j.d4m.example.sequence.SequenceExampleSupport.prin
 /**
  * Single-threaded sample: bulk append, then forward and backward cursor scans.
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 public final class SequenceBulkAppendAndCursorScan {
     private static final int CURSOR_BATCH = 4096;

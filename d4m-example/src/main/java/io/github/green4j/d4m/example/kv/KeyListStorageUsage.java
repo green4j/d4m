@@ -41,9 +41,8 @@ import static io.github.green4j.d4m.example.ExampleSupport.PERFORMANCE_RESULT_TI
  * of one million keys, reads them all back, and reports throughput, storage
  * statistics and a few probe lists.
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 public class KeyListStorageUsage {
     // Sizes are overridable so the example can run small (e.g. for the

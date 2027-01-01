@@ -43,9 +43,8 @@ import static io.github.green4j.d4m.example.sequence.SequenceExampleSupport.prin
  * sequences increases the footprint (each sequence rounds up to whole chunks,
  * so more sequences means more partially-filled tail chunks).
  *
- * <p><b>Module flags required:</b>
+ * <p><b>Module flag required:</b>
  * {@code --add-opens java.base/jdk.internal.misc=ALL-UNNAMED}
- * {@code --add-opens java.base/java.nio=ALL-UNNAMED}
  */
 public final class SequenceMultiSequenceMemoryUsage {
     private static final int SEQUENCE_COUNT = ExampleSupport.getInt("d4m.seq.count", 100);
